@@ -29,22 +29,20 @@ class PbPath(_message.Message):
     def __init__(self, components: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class PbSample(_message.Message):
-    __slots__ = ("time", "null", "integer", "double", "string", "data", "path")
+    __slots__ = ("time", "integer", "double", "string", "data", "path")
     TIME_FIELD_NUMBER: _ClassVar[int]
-    NULL_FIELD_NUMBER: _ClassVar[int]
     INTEGER_FIELD_NUMBER: _ClassVar[int]
     DOUBLE_FIELD_NUMBER: _ClassVar[int]
     STRING_FIELD_NUMBER: _ClassVar[int]
     DATA_FIELD_NUMBER: _ClassVar[int]
     PATH_FIELD_NUMBER: _ClassVar[int]
     time: float
-    null: bool
     integer: int
     double: float
     string: str
     data: bytes
     path: PbPath
-    def __init__(self, time: _Optional[float] = ..., null: _Optional[bool] = ..., integer: _Optional[int] = ..., double: _Optional[float] = ..., string: _Optional[str] = ..., data: _Optional[bytes] = ..., path: _Optional[_Union[PbPath, _Mapping]] = ...) -> None: ...
+    def __init__(self, time: _Optional[float] = ..., integer: _Optional[int] = ..., double: _Optional[float] = ..., string: _Optional[str] = ..., data: _Optional[bytes] = ..., path: _Optional[_Union[PbPath, _Mapping]] = ...) -> None: ...
 
 class PbTree(_message.Message):
     __slots__ = ("samples", "children")
@@ -62,8 +60,8 @@ class PbTree(_message.Message):
     def __init__(self, samples: _Optional[_Iterable[_Union[PbSample, _Mapping]]] = ..., children: _Optional[_Mapping[str, PbTree]] = ...) -> None: ...
 
 class PbMessage(_message.Message):
-    __slots__ = ("message", "path", "start_time", "end_time", "count", "depth", "id", "data")
-    MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    __slots__ = ("type", "path", "start_time", "end_time", "count", "depth", "id", "data")
+    TYPE_FIELD_NUMBER: _ClassVar[int]
     PATH_FIELD_NUMBER: _ClassVar[int]
     START_TIME_FIELD_NUMBER: _ClassVar[int]
     END_TIME_FIELD_NUMBER: _ClassVar[int]
@@ -71,7 +69,7 @@ class PbMessage(_message.Message):
     DEPTH_FIELD_NUMBER: _ClassVar[int]
     ID_FIELD_NUMBER: _ClassVar[int]
     DATA_FIELD_NUMBER: _ClassVar[int]
-    message: PbMessageType
+    type: PbMessageType
     path: _containers.RepeatedScalarFieldContainer[str]
     start_time: float
     end_time: float
@@ -79,4 +77,4 @@ class PbMessage(_message.Message):
     depth: int
     id: int
     data: PbTree
-    def __init__(self, message: _Optional[_Union[PbMessageType, str]] = ..., path: _Optional[_Iterable[str]] = ..., start_time: _Optional[float] = ..., end_time: _Optional[float] = ..., count: _Optional[int] = ..., depth: _Optional[int] = ..., id: _Optional[int] = ..., data: _Optional[_Union[PbTree, _Mapping]] = ...) -> None: ...
+    def __init__(self, type: _Optional[_Union[PbMessageType, str]] = ..., path: _Optional[_Iterable[str]] = ..., start_time: _Optional[float] = ..., end_time: _Optional[float] = ..., count: _Optional[int] = ..., depth: _Optional[int] = ..., id: _Optional[int] = ..., data: _Optional[_Union[PbTree, _Mapping]] = ...) -> None: ...

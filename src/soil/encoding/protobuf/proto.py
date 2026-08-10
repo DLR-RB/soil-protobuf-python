@@ -27,7 +27,7 @@ class ProtobufEncoding(MessageEncoding):
                 The binary data of the encoded message
         """
         out = PbMessage(
-            message = encodeType(message.type),
+            type = encodeType(message.type),
             path = message.path,
             start_time = timestamp(message.time),
             end_time = timestamp(message.end),
@@ -66,7 +66,7 @@ class ProtobufEncoding(MessageEncoding):
             return Timestamp.fromTimeIntervalSince1970(value)
 
         return Message(
-            type = decodeType(decoded.message),
+            type = decodeType(decoded.type),
             path = Path(decoded.path),
             data = decodeTree(decoded.data),
             count = getOptionalInt(decoded.count, "count"),
@@ -89,8 +89,8 @@ def decodeType(type: PbMessageType) -> MessageType:
         case _: raise ValueError(f"Unknown message type: {type}")
 
 def decodeValue(sample: PbSample) -> int | str | float | bytes | Path | None:
-    match sample.WhichOneof("value_type"):
-        case "null": return None
+    match sample.WhichOneof("value"):
+        case None: return None
         case "integer": return sample.integer
         case "double": return sample.double
         case "string": return sample.string
@@ -128,16 +128,15 @@ def timestamp(value: Timestamp | None) -> float | None:
     return value.timeIntervalSince1970
 
 def encodeSample(sample: Sample) -> PbSample:
-
     result = PbSample(
         time = timestamp(sample.timestamp)
     )
     match sample.value.value:
+        case None: pass # No value set indicates null
         case int(x): result.integer = x
         case float(x): result.double = x
         case str(x): result.string = x
         case bytes(x): result.data = x
-        case None: result.null = True
         case Path(x): result.path = PbPath(x)
     return result
 

@@ -103,6 +103,15 @@ class BinaryTests(TestCase):
         expected = Message(type=MessageType.DATA, path=Path())
         self.assertEqual(decoded, expected)
 
+    def testEncodeNullSample(self):
+        message = Message.value(
+            value = Value(None),
+            path = Path.of("some", "path"),
+            timestamp = Timestamp.current(),
+            request = 345,
+            totalMessages = 456)
+        self._roundTrip(message)
+
 
 if __name__ == "__main__":
     main()
