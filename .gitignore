@@ -1,0 +1,5 @@
+__pycache__
+
+/venv
+/src/soil_protobuf.egg-info
+/soil.proto
