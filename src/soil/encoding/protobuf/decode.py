@@ -116,6 +116,7 @@ def _isVarInt(data: bytes) -> bool:
 
 
 def _parse(messageClass: Any, data: bytes) -> Any:
+    """ Parse a protobuf message, reporting invalid data as a `ValueError` """
     try:
         return messageClass.FromString(data)
     except DecodeError as error:
@@ -142,6 +143,7 @@ def _decodeValue(raw: Any) -> Value:
 
 
 def _decodeList(raw: Any) -> list[Value]:
+    """ Decode the elements of a `PbList` """
     return [_decodeValue(element) for element in raw.values]
 
 
@@ -153,10 +155,12 @@ def _lastEntries(entries: Any) -> dict[str, Any]:
 
 
 def _decodeMap(raw: Any) -> dict[str, Value]:
+    """ Decode the entries of a `PbMap` """
     return {key: _decodeValue(value) for key, value in _lastEntries(raw.values).items()}
 
 
 def _decodeTree(raw: Any) -> SampleTree:
+    """ Decode a `PbTree` and all of its children """
     samples = [
         Sample(
             value=_decodeValue(sample),
@@ -170,6 +174,7 @@ def _decodeTree(raw: Any) -> SampleTree:
 
 
 def _decodeTime(seconds: float | None) -> Timestamp | None:
+    """ Convert the seconds since 1970 to a timestamp, clamped to the supported range """
     if seconds is None:
         return None
     if not isfinite(seconds):

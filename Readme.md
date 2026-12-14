@@ -1,4 +1,7 @@
-# Protobuf encoding for SOIL (Python)
+# SOIL Protobuf in Python
+
+[![CI](https://github.com/DLR-RB/soil-protobuf-python/actions/workflows/ci_linter_tests.yml/badge.svg)](https://github.com/DLR-RB/soil-protobuf-python/actions/workflows/ci_linter_tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
 This package provides a SOIL message and value encoding based on [Google Protocol Buffers](https://protobuf.dev/),
 for use with the [SOIL core library for Python](https://github.com/DLR-RB/soil-core-python).
@@ -9,13 +12,24 @@ so components in other languages can decode the messages, either with a SOIL lib
 
 ## Installation
 
-Python 3.12 or newer is required. In a checkout of this repository, run:
+Python 3.12 or newer and [`soil-core`](https://github.com/DLR-RB/soil-core-python) 1.0.0 or newer are required.
+Since `soil-core` is installed from GitHub, name it together with this package when using `pip` or `uv`:
 
 ```bash
-pip install .
+pip install git+https://github.com/DLR-RB/soil-core-python.git@1.0.0 git+https://github.com/DLR-RB/soil-protobuf-python.git@1.0.0
 ```
 
-This also installs `soil-core` and `protobuf`.
+Or add both as dependencies in a `pyproject.toml`
+
+```toml
+dependencies = [
+  "soil-core @ git+https://github.com/DLR-RB/soil-core-python.git@1.0.0",
+  "soil-protobuf @ git+https://github.com/DLR-RB/soil-protobuf-python.git@1.0.0",
+]
+```
+
+This also installs `protobuf`.
+Import the package as `soil.encoding.protobuf`.
 
 ## Usage
 
@@ -129,18 +143,18 @@ Parsing is done by the protobuf library, which has further consequences for data
 
 ## Development
 
-Set up an environment in the repository folder:
+Set up an environment in the repository folder using [uv](https://docs.astral.sh/uv/):
 
 ```bash
-python -m venv venv
-source venv/bin/activate        # Windows: .\venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+uv sync --extra dev
 ```
 
 ### Tests
 
 ```bash
-python -m unittest src.tests.proto_tests
+uv run python -m unittest    # tests
+uv run ruff check .          # lint
+uv run pyright               # type check
 ```
 
 ### Source files
@@ -162,9 +176,32 @@ because they also apply to implementations in other languages.
 After they change, regenerate the files, using the path to a checkout of the documentation:
 
 ```bash
-python -m grpc_tools.protoc -I ../soil-documentation/Docs/Encodings/protobuf \
+uv run python -m grpc_tools.protoc -I ../soil-documentation/Docs/Encodings/protobuf \
     --python_out=src/soil/encoding/protobuf --pyi_out=src/soil/encoding/protobuf soil.proto
 ```
 
 The generated code requires at least the protobuf version of the compiler that created it.
 If `grpcio-tools` was updated, then adjust the `protobuf` dependency in `pyproject.toml` accordingly.
+
+## Copyright and license
+
+### Copyright
+
+SOIL Protobuf Encoding in Python (soil-protobuf-python)
+
+Copyright 2026 DLR - Deutsches Zentrum für Luft- und Raumfahrt e.V.
+
+This product was developed at DLR - GSOC (German Space Operations Center at the German Aerospace Center DLR, https://www.dlr.de/).
+
+### License
+
+This repository is provided under the [MIT license](LICENSE.txt).
+
+## Contributing
+
+Contributions to this project are welcome.
+You may open issues, fix or expand documentation, provide new functionality or create more and better tests.
+If you have a minor contribution you can open a pull request right away.
+For any major contribution please open an issue first or discuss with the repository maintainer.
+Please also note that you need to fill out and sign a [contributor license agreement](SOIL%20Individual%20Contributor%20Agreement.pdf).
+Also see [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [Security Policy](SECURITY.md).

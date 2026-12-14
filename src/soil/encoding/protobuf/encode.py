@@ -54,7 +54,11 @@ def encodeMessage(message: Message) -> PbMessage:
 
 
 def encodeValue(value: Value) -> PbValue:
-    """ Convert a value to a `PbValue` """
+    """
+    Convert a value to a `PbValue`.
+
+    Raises a `ValueError` if the value (or a nested one) has an unsupported type.
+    """
     result = PbValue()
     _fillValue(result, value)
     return result
@@ -121,6 +125,7 @@ def _sampleOrder(sample: Sample) -> float:
 
 
 def _fillTree(target: PbTree, tree: SampleTree) -> None:
+    """ Write the samples and children of a tree, with the samples sorted by time """
     # Mark the tree as present, even if it has no content
     target.SetInParent()
     for sample in sorted(tree.samples, key=_sampleOrder):
@@ -131,6 +136,7 @@ def _fillTree(target: PbTree, tree: SampleTree) -> None:
 
 
 def _encodeTime(value: Timestamp | None) -> float | None:
+    """ Convert a timestamp to the seconds since 1970 """
     if value is None:
         return None
     return value.timeIntervalSince1970
