@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soil-protobuf"
-version = "0.1.0"
-description = "A protobuf encoding for SOIL messages"
+version = "0.2.0"
+description = "A protobuf encoding for SOIL messages and values"
 readme = "Readme.md"
 requires-python = ">=3.12"
 
@@ -23,6 +23,10 @@ dev = [
   "grpcio-tools"
 ]
 
+[tool.setuptools.package-data]
+"soil.encoding.protobuf" = ["py.typed", "*.pyi"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = true
+exclude = ["tests", "tests.*"]

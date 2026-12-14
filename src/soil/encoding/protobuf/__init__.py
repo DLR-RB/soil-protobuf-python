@@ -1,5 +1,5 @@
 """
-Protobuf encoding for SOIL messages
+Protobuf encoding for SOIL messages and values.
 """
 
 from .proto import ProtobufEncoding

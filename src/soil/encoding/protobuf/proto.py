@@ -1,16 +1,30 @@
+"""
+The SOIL message and value encoding based on Google Protocol Buffers.
+
+The format is specified in the SOIL documentation, see
+`Docs/Encodings/protobuf/Protobuf.md`.
+"""
+
 from typing import override
 
-from soil.data.sampletree import SampleTree
+from soil.data import Value, ValueType
+from soil.messaging import Message, MessageEncoding
 
-from soil.data import ImmutableSampleTree, Path, Sample, Timestamp, Value
-from soil.messaging import MessageEncoding, Message, MessageType
-
-from .soil_pb2 import PbMessage, PbMessageType, PbTree, PbSample, PbPath
+from . import decode, encode
 
 
 class ProtobufEncoding(MessageEncoding):
     """
-    A message encoding using Google Protocol Buffers
+    A message encoding using Google Protocol Buffers.
+
+    Single values can also be encoded independently of messages, either tagged
+    with their type (`encodeValue`), or as only their content (`encodeValueContent`).
+
+    The output is deterministic: equal data is always encoded to the same bytes.
+    The order of map entries and child names is chosen by the protobuf library,
+    and may differ from other implementations.
+
+    Instances have no state, so one instance can be used for any number of connections.
     """
 
     @override
@@ -18,130 +32,81 @@ class ProtobufEncoding(MessageEncoding):
         """
         Convert a message to binary data for transmission.
 
+        Counts, depths, ids and integers outside of the 64-bit range are clamped to it.
+
         Parameters:
             message (Message):
                 The message to encode
 
         Returns:
             (bytes)
-                The binary data of the encoded message
-        """
-        out = PbMessage(
-            type = encodeType(message.type),
-            path = message.path,
-            start_time = timestamp(message.time),
-            end_time = timestamp(message.end),
-            count = message.count,
-            depth = message.depth,
-            id = message.id,
-            data = encodeTree(message.data)
-        )
-        return out.SerializeToString()
+                A serialized `soil.PbMessage`. It is empty for a data message
+                with an empty path, no data and no other fields.
 
+        Raises:
+            ValueError:
+                If a string can't be encoded as UTF-8
+        """
+        return encode.encodeMessage(message).SerializeToString(deterministic=True)
 
     @override
     def decode(self, data: bytes) -> Message:
         """
         Extract a message from binary data.
 
+        Timestamps outside of the years 1 to 9999 are clamped to this range.
+
         Parameters:
             data(bytes)
-                The encoded message
+                A serialized `soil.PbMessage`
 
         Returns:
             Message
                 The decoded message
+
+        Raises:
+            ValueError:
+                If the data is not a valid message, e.g. it is malformed, has an
+                unknown message type, contains a value without a known type or a
+                non-finite timestamp, or is nested too deeply
         """
-        decoded = PbMessage()
-        decoded.ParseFromString(data)
+        return decode.decodeMessage(data)
 
-        def getOptionalInt(value: int, field: str) -> int | None:
-            if not decoded.HasField(field):
-                return None
-            return value
+    # MARK: Value encoding
 
-        def getTime(value: float, field: str) -> Timestamp | None:
-            if not decoded.HasField(field):
-                return None
-            return Timestamp.fromTimeIntervalSince1970(value)
+    def encodeValue(self, value: Value) -> bytes:
+        """
+        Encode a value including its type, as a serialized `soil.PbValue`.
 
-        return Message(
-            type = decodeType(decoded.type),
-            path = Path(decoded.path),
-            data = decodeTree(decoded.data),
-            count = getOptionalInt(decoded.count, "count"),
-            depth = getOptionalInt(decoded.depth, "depth"),
-            time = getTime(decoded.start_time, "start_time"),
-            end = getTime(decoded.end_time, "end_time"),
-            id = getOptionalInt(decoded.id, "id")
-        )
+        Integers outside of the `int64` range are clamped to it.
+        """
+        return encode.encodeValue(value).SerializeToString(deterministic=True)
 
-# MARK: Decoding
+    def decodeValue(self, data: bytes) -> Value:
+        """
+        Decode a value encoded with `encodeValue()`.
 
-def decodeType(type: PbMessageType) -> MessageType:
-    match type:
-        case PbMessageType.DATA: return MessageType.DATA
-        case PbMessageType.REQUEST: return MessageType.REQUEST
-        case PbMessageType.DELETE: return MessageType.DELETION
-        case PbMessageType.SUBSCRIPTION_INCLUDE: return MessageType.SUBSCRIPTION_INCLUSION
-        case PbMessageType.SUBSCRIPTION_EXCLUDE: return MessageType.SUBSCRIPTION_EXCLUSION
-        case PbMessageType.SUBSCRIPTION_CLEAR: return MessageType.SUBSCRIPTION_DELETION
-        case _: raise ValueError(f"Unknown message type: {type}")
+        Unknown fields are ignored, and repeated fields are handled as in messages.
 
-def decodeValue(sample: PbSample) -> int | str | float | bytes | Path | None:
-    match sample.WhichOneof("value"):
-        case None: return None
-        case "integer": return sample.integer
-        case "double": return sample.double
-        case "string": return sample.string
-        case "data": return sample.data
-        case "path": return Path(sample.path.components)
-        case _: raise ValueError(f"Can't determine value of sample: field {sample.WhichOneof("value_type")}")
+        Raises:
+            ValueError: If the data is not a protobuf message with a value
+        """
+        return decode.decodeTaggedValue(data)
 
-def decodeSample(sample: PbSample) -> Sample:
-    time = Timestamp.fromTimeIntervalSince1970(sample.time) if sample.HasField("time") else None
-    return Sample(
-        value = Value(decodeValue(sample)),
-        timestamp = time
-    )
+    def encodeValueContent(self, value: Value) -> bytes:
+        """
+        Encode only the content of a value, without its type.
 
-def decodeTree(tree: PbTree) -> ImmutableSampleTree:
-    return ImmutableSampleTree(
-        samples = [decodeSample(s) for s in tree.samples],
-        children = {k: decodeTree(v) for k, v in tree.children.items()}
-    )
+        The content of a null value is empty.
+        Integers outside of the `int64` range are clamped to it.
+        """
+        return encode.encodeValueContent(value)
 
-# MARK: Encoding
+    def decodeValueContent(self, data: bytes, valueType: ValueType) -> Value:
+        """
+        Decode the content of a value of the given type.
 
-def encodeType(type: MessageType) -> PbMessageType:
-    match type:
-        case MessageType.DATA: return PbMessageType.DATA
-        case MessageType.REQUEST: return PbMessageType.REQUEST
-        case MessageType.DELETION: return PbMessageType.DELETE
-        case MessageType.SUBSCRIPTION_INCLUSION: return PbMessageType.SUBSCRIPTION_INCLUDE
-        case MessageType.SUBSCRIPTION_EXCLUSION: return PbMessageType.SUBSCRIPTION_EXCLUDE
-        case MessageType.SUBSCRIPTION_DELETION: return PbMessageType.SUBSCRIPTION_CLEAR
-
-def timestamp(value: Timestamp | None) -> float | None:
-    if value is None:
-        return None
-    return value.timeIntervalSince1970
-
-def encodeSample(sample: Sample) -> PbSample:
-    result = PbSample(
-        time = timestamp(sample.timestamp)
-    )
-    match sample.value.value:
-        case None: pass # No value set indicates null
-        case int(x): result.integer = x
-        case float(x): result.double = x
-        case str(x): result.string = x
-        case bytes(x): result.data = x
-        case Path(x): result.path = PbPath(x)
-    return result
-
-def encodeTree(tree: SampleTree) -> PbTree:
-    result = PbTree(samples=[encodeSample(s) for s in tree.samples])
-    for key, value in tree.children.items():
-        result.children[key].CopyFrom(encodeTree(value))
-    return result
+        Raises:
+            ValueError: If the data is not the content of a value of this type
+        """
+        return decode.decodeValueContent(data, valueType)
